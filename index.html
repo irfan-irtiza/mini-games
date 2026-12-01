@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Favicon Suite -->
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#050505" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GameFlayer" />
+    <meta name="description" content="GameFlayer: Offline Arcade & Tabletop Collection with 72 Board, Card, Casino, Logic, and Action Classics" />
+    <title>GameFlayer — Offline Arcade & Tabletop Collection</title>
+    <script>
+      window.__gameflayerInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__gameflayerInstallPrompt = e;
+        window.dispatchEvent(new CustomEvent('gameflayer:install-prompt-ready'));
+      });
+      // Non-blocking smart font loader: skips external Google Fonts on offline, 2G, or Save-Data connections
+      (function () {
+        var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        var weak = !navigator.onLine || (c && (c.saveData || c.effectiveType === '2g' || c.effectiveType === 'slow-2g'));
+        if (!weak) {
+          var l = document.createElement('link');
+          l.rel = 'stylesheet';
+          l.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+          l.media = 'print';
+          l.onload = function () { l.media = 'all'; };
+          document.head.appendChild(l);
+        }
+      })();
+    </script>
+  </head>
+  <body class="bg-[#050505] text-slate-100 antialiased min-h-screen selection:bg-[#ff2a3d] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

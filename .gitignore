@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.env.*
+.firebase/
+*.log
+
+# Added security & local tooling exclusions
+.aistudio/
+scratch/
+*.tsbuildinfo
+*.bak
+*.pem
+*.key
+*.keystore
+*.jks
+*backup*

@@ -1,0 +1,243 @@
+import React, { useState, useMemo } from 'react';
+import { Search, Star, Play, Users, Bot, Flame, Sparkles } from 'lucide-react';
+import { GAME_REGISTRY } from '../games/registry';
+import { GameMetadata, GameCategory } from '../games/types';
+import { storage } from '../utils/storage';
+import { sounds } from '../utils/audio';
+
+interface HubDashboardProps {
+  onSelectGame: (game: GameMetadata) => void;
+}
+
+const CATEGORIES: { id: GameCategory | 'all' | 'favorites'; label: string; icon: string }[] = [
+  { id: 'all', label: 'All 15 Games', icon: '✨' },
+  { id: 'board', label: 'Board Games', icon: '♟️' },
+  { id: 'card', label: 'Card & Casino', icon: '🃏' },
+  { id: 'arcade', label: 'Arcade & Action', icon: '🕹️' },
+  { id: 'logic', label: 'Logic & Puzzles', icon: '🧩' },
+  { id: 'favorites', label: 'Favorites', icon: '⭐' },
+];
+
+export const HubDashboard: React.FC<HubDashboardProps> = ({ onSelectGame }) => {
+  const [selectedCategory, setSelectedCategory] = useState<GameCategory | 'all' | 'favorites'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [favorites, setFavorites] = useState<string[]>(() => storage.getData().favorites);
+  const [recentlyPlayed] = useState<string[]>(() => storage.getData().recentlyPlayed);
+
+  const toggleFav = (e: React.MouseEvent, gameId: string) => {
+    e.stopPropagation();
+    sounds.playClick();
+    const isNowFav = storage.toggleFavorite(gameId);
+    setFavorites(prev => (isNowFav ? [...prev, gameId] : prev.filter(id => id !== gameId)));
+  };
+
+  // Filter games based on category, search, and favorites
+  const filteredGames = useMemo(() => {
+    return GAME_REGISTRY.filter(game => {
+      // Category filter
+      if (selectedCategory === 'favorites') {
+        if (!favorites.includes(game.id)) return false;
+      } else if (selectedCategory !== 'all') {
+        if (game.category !== selectedCategory) return false;
+      }
+
+      // Search query filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = game.title.toLowerCase().includes(q);
+        const matchSub = game.subtitle.toLowerCase().includes(q);
+        const matchCategory = game.categoryLabel.toLowerCase().includes(q);
+        return matchTitle || matchSub || matchCategory;
+      }
+
+      return true;
+    });
+  }, [favorites, searchQuery, selectedCategory]);
+
+  // Recently played game objects
+  const recentGameObjects = useMemo(() => {
+    return recentlyPlayed
+      .map(id => GAME_REGISTRY.find(g => g.id === id))
+      .filter((g): g is GameMetadata => g !== undefined)
+      .slice(0, 5);
+  }, [recentlyPlayed]);
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-8">
+      {/* Hero Lounge Banner */}
+      <section className="relative overflow-hidden rounded-3xl p-6 sm:p-10 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border border-slate-800 shadow-2xl">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold mb-4">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>100% Offline-Ready Web Application</span>
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight">
+            Arcade & Tabletop Lounge
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed">
+            15 fully-featured offline classics. Challenge smart Alpha-Beta AI bots or play local pass-and-play with friends
+            right on this screen with zero network dependencies!
+          </p>
+        </div>
+      </section>
+
+      {/* Recently Played Carousel (if any) */}
+      {recentGameObjects.length > 0 && (
+        <section>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-lg">🕒</span>
+            <h3 className="text-sm font-black text-slate-300 uppercase tracking-wider">Recently Played</h3>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-none">
+            {recentGameObjects.map(game => (
+              <button
+                key={game.id}
+                onClick={() => {
+                  sounds.playClick();
+                  onSelectGame(game);
+                }}
+                className="shrink-0 flex items-center gap-3 p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-500/50 transition-all cursor-pointer shadow-md group active:scale-95"
+              >
+                <div className="w-10 h-10 rounded-xl bg-slate-950 flex items-center justify-center text-xl shadow-inner group-hover:scale-110 transition-transform">
+                  {game.icon}
+                </div>
+                <div className="text-left">
+                  <h4 className="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors">
+                    {game.title}
+                  </h4>
+                  <span className="text-[10px] text-slate-400">{game.categoryLabel}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Search & Category Filter Navigation */}
+      <section className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        {/* Category Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat.id}
+              onClick={() => {
+                sounds.playClick();
+                setSelectedCategory(cat.id);
+              }}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition-all whitespace-nowrap cursor-pointer ${
+                selectedCategory === cat.id
+                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                  : 'bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800'
+              }`}
+            >
+              <span>{cat.icon}</span>
+              <span>{cat.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Search Bar */}
+        <div className="relative min-w-[240px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Search games..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900 border border-slate-800 focus:border-indigo-500 text-xs text-slate-100 placeholder-slate-500 focus:outline-none transition-colors"
+          />
+        </div>
+      </section>
+
+      {/* Game Grid */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {filteredGames.map(game => {
+          const isFav = favorites.includes(game.id);
+          const stats = storage.getGameStats(game.id);
+
+          return (
+            <div
+              key={game.id}
+              onClick={() => {
+                sounds.playClick();
+                onSelectGame(game);
+              }}
+              className="glass-card glass-card-hover rounded-3xl p-5 flex flex-col justify-between relative group cursor-pointer"
+            >
+              <div>
+                {/* Top Row: Icon, Favorite & Category */}
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-slate-900 to-slate-800 border border-slate-700/60 flex items-center justify-center text-3xl shadow-lg group-hover:scale-105 transition-transform">
+                    {game.icon}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={e => toggleFav(e, game.id)}
+                      className={`p-2 rounded-xl transition-all ${
+                        isFav ? 'text-amber-400' : 'text-slate-500 hover:text-slate-300'
+                      }`}
+                      title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                    >
+                      <Star className={`w-4 h-4 ${isFav ? 'fill-amber-400' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Game Title & Subtitle */}
+                <h3 className="text-lg font-black text-white group-hover:text-indigo-400 transition-colors">
+                  {game.title}
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">{game.subtitle}</p>
+
+                {/* Badges: Players, Bots, Difficulty */}
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[10px] font-semibold text-slate-300">
+                    <Users className="w-3 h-3 text-indigo-400" />
+                    <span>{game.minPlayers === game.maxPlayers ? `${game.minPlayers}P` : `${game.minPlayers}–${game.maxPlayers}P`}</span>
+                  </span>
+
+                  {game.supportsBot && (
+                    <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[10px] font-semibold text-purple-300">
+                      <Bot className="w-3 h-3 text-purple-400" />
+                      <span>Smart Bot</span>
+                    </span>
+                  )}
+
+                  {stats.wins > 0 && (
+                    <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-amber-950/40 border border-amber-600/30 text-[10px] font-bold text-amber-300">
+                      <Flame className="w-3 h-3 text-amber-400" />
+                      <span>{stats.wins} Wins</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Button */}
+              <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-800/60">
+                <span className="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">
+                  {game.categoryLabel}
+                </span>
+
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 group-hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-md shadow-indigo-600/20 transition-all">
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>Play</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </section>
+
+      {/* Empty State */}
+      {filteredGames.length === 0 && (
+        <div className="text-center py-16 text-slate-400 flex flex-col items-center">
+          <span className="text-4xl mb-3">🔍</span>
+          <h4 className="text-lg font-bold text-white">No games found</h4>
+          <p className="text-xs text-slate-500 mt-1">Try clearing your search query or selecting a different category.</p>
+        </div>
+      )}
+    </div>
+  );
+};
